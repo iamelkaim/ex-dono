@@ -14,8 +14,9 @@ const photos = [
   ...b.coverPhotos.map((p) => ({ p, label: "Couverture" })),
 ];
 const facts = [
-  ["Rencontre", fmtDate(b.date)], ["Lieu", b.location], ["Thème", b.theme],
-  ["Éditeur", b.publisher], ["Édition", b.editionDetails], ["Inventaire", b.inventoryNumber],
+  ["Rencontre", fmtDate(b.date)], ["Lieu", b.location],
+  ["Adresse", b.address && b.address !== b.location ? b.address.replace(`${b.location}, `, "") : undefined],
+  ["Éditeur", b.publisher],
 ].filter(([, v]) => v);
 ---
 <Base title={`${b.title} — ${b.author ?? ""}`} description={b.dedicationTranscription ?? `${b.title}, dédicacé par ${b.author}`}>
@@ -31,7 +32,9 @@ const facts = [
       ))}
     </div>
     <div class="info">
-      {b.theme && <p class="eyebrow">{b.theme}</p>}
+      {b.categories.length > 0 && (
+        <p class="eyebrow cats">{b.categories.map((c) => <a href={href(`/?categorie=${encodeURIComponent(c)}`)}>{c}</a>)}</p>
+      )}
       <h1>{b.title}</h1>
       {b.author && <p class="by"><a href={href(`/?auteur=${encodeURIComponent(b.author)}`)}>{b.author}</a></p>}
       {b.dedicationTranscription && (
@@ -69,6 +72,9 @@ const facts = [
   </script>
 
   <style>
+    .cats { display: flex; gap: 14px; margin: 0; }
+    .cats a { text-decoration: none; }
+    .cats a:hover { text-decoration: underline; text-underline-offset: 4px; }
     .back { color: var(--muted); text-decoration: none; font-size: .75rem; letter-spacing: .18em; text-transform: uppercase; }
     .back:hover { color: var(--gold); }
     article { display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 1fr); gap: 56px; margin-top: 24px; }

@@ -1,24 +1,23 @@
-// Correspondance entre les colonnes de votre base Notion et les champs du site.
-// Mettez entre guillemets le nom EXACT de chaque colonne (casse et accents compris).
-// Plusieurs noms possibles peuvent être donnés : le premier qui existe est utilisé.
-// Pour lister les colonnes de votre base : `npm run sync -- --schema`
+// Correspondance entre les colonnes de la base Notion « Dédicaces — Ex Dono » et le site.
+// Le nom EXACT de chaque colonne est attendu (plusieurs variantes possibles : la première trouvée est utilisée).
+// Pour vérifier : `npm run sync -- --schema`
 export default {
   properties: {
-    title: ["Titre", "Nom", "Name"],
-    author: ["Auteur", "Artiste", "Auteur / Artiste"],
-    date: ["Date de rencontre", "Date de dédicace", "Date"],
-    location: ["Lieu de rencontre", "Lieu"],
-    theme: ["Thème", "Catégorie"],
-    publisher: ["Éditeur", "Edition", "Édition"],
-    editionDetails: ["Détails de l'édition", "Détails édition", "Édition détails"],
-    dedicationTranscription: ["Transcription de la dédicace", "Transcription", "Dédicace"],
-    anecdote: ["Anecdote", "Notes"],
-    inventoryNumber: ["N° d'inventaire", "Numéro d'inventaire", "Inventaire"],
-    featured: ["À la une", "Coup de cœur", "Featured"],
-    coverPhotos: ["Couverture", "Photo couverture", "Photos couverture"],
-    dedicationPhotos: ["Photo dédicace", "Photos dédicace", "Dédicace photo"],
+    title: ["Livre"],
+    author: ["Auteur"],
+    date: ["Date"],
+    location: ["Lieu"],
+    categories: ["Catégories"],
+    anecdote: ["Anecdote"],
+    coverPhotos: ["Photo de l’ouvrage", "Photo de l'ouvrage"],
+    dedicationPhotos: ["Photo de la dédicace"],
+
+    // Colonnes facultatives : créez-les dans Notion si vous le souhaitez, le site les affichera.
+    dedicationTranscription: ["Transcription"],   // texte
+    publisher: ["Éditeur"],                       // texte ou sélection
+    featured: ["À la une"],                       // case à cocher
   },
-  // Utiliser l'image de couverture de la page Notion si aucune photo de couverture
+  // Utiliser l'image de couverture de la page Notion si aucune photo de l'ouvrage
   usePageCover: true,
   // Images insérées dans le corps de la page : ajoutées aux photos de dédicace
   includeBodyImages: true,

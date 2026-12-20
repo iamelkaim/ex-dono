@@ -1,8 +1,9 @@
 export type Photo = { key: string; width: number; height: number; widths: number[]; placeholder: string };
 export type Book = {
-  id: string; slug: string; title: string; author?: string; date?: string; year?: number; location?: string;
-  theme?: string; publisher?: string; editionDetails?: string; dedicationTranscription?: string; anecdote?: string;
-  inventoryNumber?: string; featured?: boolean; coverPhotos: Photo[]; dedicationPhotos: Photo[];
+  id: string; slug: string; title: string; author?: string; date?: string; year?: number;
+  location?: string; address?: string; categories: string[]; publisher?: string;
+  dedicationTranscription?: string; anecdote?: string; featured?: boolean;
+  coverPhotos: Photo[]; dedicationPhotos: Photo[];
 };
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");

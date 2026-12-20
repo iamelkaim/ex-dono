@@ -25,9 +25,17 @@ Résultat sur la collection actuelle : vignette de la grille ≈ **22 Ko** au li
 toute la collection en défilant ≈ **2 Mo** d'images, aperçu flou intégré à la page pendant
 le chargement, photos hors écran chargées au dernier moment.
 
-Fonctions : recherche (titre, auteur, lieu, transcription…), filtres par thème et par auteur,
-tri, « À la une », fiche détaillée avec photos de couverture et de dédicace, agrandissement
-plein écran, « Dédicace au hasard ».
+Fonctions : recherche (titre, auteur, lieu, anecdote…), filtres par catégorie et par auteur,
+tri, « Dernières dédicaces », fiche détaillée avec photos de l'ouvrage et de la dédicace,
+agrandissement plein écran, « Dédicace au hasard ».
+
+## Colonnes Notion utilisées
+
+Base « Dédicaces — Ex Dono » : **Livre**, **Auteur**, **Date**, **Lieu**, **Catégories**, **Anecdote**,
+**Photo de l’ouvrage**, **Photo de la dédicace**.
+
+Colonnes facultatives, affichées si vous les créez : **Transcription** (texte de l'envoi),
+**Éditeur**, **À la une** (case à cocher : remplace « Dernières dédicaces » par votre sélection).
 
 ## Mise en route
 

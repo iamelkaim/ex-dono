@@ -17,10 +17,10 @@ const photo = async (key, label, hue, [w, h]) => processBuffer(key, await sharp(
    <text x="50%" y="50%" font-size="${w / 12}" fill="#fff" text-anchor="middle" font-family="serif">${label}</text></svg>`)).png().toBuffer(), config.widths);
 
 const books = [];
-for (const [i, [title, author, theme, date, location]] of samples.entries()) {
+for (const [i, [title, author, cat, date, location]] of samples.entries()) {
   books.push({
-    id: `demo-${i}`, slug: `demo-${i}`, title, author, theme, date, year: Number(date.slice(0, 4)), location,
-    publisher: "Éditeur", editionDetails: "Édition originale", inventoryNumber: `DEMO-${i + 1}`, featured: i < 2,
+    id: `demo-${i}`, slug: `demo-${i}`, title, author, categories: [cat], date, year: Number(date.slice(0, 4)), location,
+    publisher: "Éditeur", featured: i < 2,
     dedicationTranscription: `Pour vous — ${author}`,
     coverPhotos: [await photo(`demo${i}c`, title, i * 70, [1200, 1600])],
     dedicationPhotos: [await photo(`demo${i}d`, "Dédicace", i * 70 + 30, [1600, 1200])],

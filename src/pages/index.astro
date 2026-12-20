@@ -5,10 +5,13 @@ import { bookHref, fmtDate, type Book } from "../lib/img";
 import data from "../data/books.json";
 
 const books = data as Book[];
-const themes = [...new Set(books.map((b) => b.theme).filter(Boolean))] as string[];
+const count = (c: string) => books.filter((b) => b.categories.includes(c)).length;
+const themes = [...new Set(books.flatMap((b) => b.categories))].sort((a, b) => count(b) - count(a));
 const authors = [...new Set(books.map((b) => b.author).filter(Boolean))].sort((a, b) => a!.localeCompare(b!, "fr")) as string[];
-const featured = books.filter((b) => b.featured && b.coverPhotos[0]).slice(0, 6);
-const count = (t: string) => books.filter((b) => b.theme === t).length;
+// « À la une » : les fiches cochées dans Notion, sinon les dernières dédicaces
+const flagged = books.filter((b) => b.featured && (b.dedicationPhotos[0] || b.coverPhotos[0]));
+const featured = (flagged.length ? flagged : books.filter((b) => b.dedicationPhotos[0])).slice(0, 6);
+const featuredTitle = flagged.length ? "À la une" : "Dernières dédicaces";
 const years = books.map((b) => b.year).filter(Boolean) as number[];
 ---
 <Base>
@@ -24,7 +27,7 @@ const years = books.map((b) => b.year).filter(Boolean) as number[];
 
   {featured.length > 0 && (
     <section class="featured">
-      <h2 class="eyebrow">À la une</h2>
+      <h2 class="eyebrow">{featuredTitle}</h2>
       <ul>
         {featured.map((b, i) => (
           <li>
@@ -40,7 +43,7 @@ const years = books.map((b) => b.year).filter(Boolean) as number[];
   )}
 
   <section class="toolbar" aria-label="Filtres">
-    <div class="themes" role="group" aria-label="Thème">
+    <div class="themes" role="group" aria-label="Catégorie">
       <button type="button" data-theme="" aria-pressed="true">Tout <small>{books.length}</small></button>
       {themes.map((t) => <button type="button" data-theme={t} aria-pressed="false">{t} <small>{count(t)}</small></button>)}
     </div>
@@ -61,15 +64,15 @@ const years = books.map((b) => b.year).filter(Boolean) as number[];
 
   <ul class="grid" id="grid">
     {books.map((b, i) => (
-      <li data-theme={b.theme ?? ""} data-author={b.author ?? ""} data-date={b.date ?? ""}
-          data-title={b.title} data-text={[b.title, b.author, b.location, b.theme, b.publisher, b.dedicationTranscription, b.anecdote].join(" ")}>
+      <li data-cats={`|${b.categories.join("|")}|`} data-author={b.author ?? ""} data-date={b.date ?? ""}
+          data-title={b.title} data-text={[b.title, b.author, b.location, b.address, ...b.categories, b.publisher, b.dedicationTranscription, b.anecdote].join(" ")}>
         <a href={bookHref(b)}>
           <div class="cover">
             {b.coverPhotos[0]
               ? <Img photo={b.coverPhotos[0]} alt={`${b.title} — ${b.author ?? ""}`} eager={i < 4}
                      sizes="(max-width: 560px) 46vw, (max-width: 1000px) 30vw, 250px" />
               : <div class="nophoto">{b.title}</div>}
-            {b.theme && <span class="tag">{b.theme}</span>}
+            {b.categories[0] && <span class="tag">{b.categories.join(" · ")}</span>}
           </div>
           <h3>{b.title}</h3>
           {b.author && <p class="author">{b.author}</p>}
@@ -95,13 +98,13 @@ const years = books.map((b) => b.year).filter(Boolean) as number[];
     // L'état des filtres est conservé dans l'URL (retour arrière, liens partageables)
     const params = new URLSearchParams(location.search);
     q.value = params.get("q") ?? ""; author.value = params.get("auteur") ?? "";
-    sort.value = params.get("tri") ?? "date"; theme = params.get("theme") ?? "";
+    sort.value = params.get("tri") ?? "date"; theme = params.get("categorie") ?? "";
 
     function apply() {
       const t = norm(q.value.trim());
       let n = 0;
       for (const li of items) {
-        const ok = (!theme || li.dataset.theme === theme) && (!author.value || li.dataset.author === author.value)
+        const ok = (!theme || li.dataset.cats!.includes(`|${theme}|`)) && (!author.value || li.dataset.author === author.value)
           && (!t || texts.get(li)!.includes(t));
         li.hidden = !ok; if (ok) n++;
       }
@@ -116,7 +119,7 @@ const years = books.map((b) => b.year).filter(Boolean) as number[];
       grid.append(...[...items].sort(cmp));
       const p = new URLSearchParams();
       if (q.value) p.set("q", q.value); if (author.value) p.set("auteur", author.value);
-      if (theme) p.set("theme", theme); if (sort.value !== "date") p.set("tri", sort.value);
+      if (theme) p.set("categorie", theme); if (sort.value !== "date") p.set("tri", sort.value);
       history.replaceState(null, "", p.size ? `?${p}` : location.pathname);
     }
     q.addEventListener("input", apply);

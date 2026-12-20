@@ -138,18 +138,20 @@ async function main() {
     }
     const date = await text(page, "date");
     const featured = raw(findProp(page, "featured"));
+    const place = findProp(page, "location");
+    const cats = raw(findProp(page, "categories"));
+    const cap = (c) => c.charAt(0).toLocaleUpperCase("fr") + c.slice(1);
     return {
       id: page.id, title,
       author: await text(page, "author"),
       date: date?.slice(0, 10),
       year: date ? Number(date.slice(0, 4)) : undefined,
       location: await text(page, "location"),
-      theme: await text(page, "theme"),
+      address: place?.type === "place" ? place.place?.address : undefined,
+      categories: (Array.isArray(cats) ? cats : cats ? [cats] : []).map(cap),
       publisher: await text(page, "publisher"),
-      editionDetails: await text(page, "editionDetails"),
       dedicationTranscription: await text(page, "dedicationTranscription"),
       anecdote: await text(page, "anecdote"),
-      inventoryNumber: await text(page, "inventoryNumber"),
       featured: featured === true || featured === "Oui",
       _cover: cover.map(fileUrl).filter(Boolean),
       _dedic: dedic.map(fileUrl).filter(Boolean),
