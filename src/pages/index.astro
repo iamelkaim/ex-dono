@@ -1,0 +1,78 @@
+---
+import Base from "../layouts/Base.astro";
+import Img from "../components/Img.astro";
+import { href } from "../lib/img";
+import books from "../data/books.json";
+
+const authors = [...new Set(books.map((b) => b.author).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
+---
+<Base>
+  <section class="intro">
+    <h1>{books.length} livres dédicacés</h1>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Rechercher un titre, un auteur, une dédicace…" aria-label="Rechercher" />
+      <select id="author" aria-label="Auteur">
+        <option value="">Tous les auteurs</option>
+        {authors.map((a) => <option value={a}>{a}</option>)}
+      </select>
+    </div>
+  </section>
+
+  <ul class="grid" id="grid">
+    {books.map((b, i) => (
+      <li data-author={b.author ?? ""}
+          data-text={[b.title, b.author, b.inscription, b.place, b.publisher, ...(b.tags ?? [])].join(" ").toLowerCase()}>
+        <a href={href(`/livres/${b.slug}/`)}>
+          <div class="cover">
+            {b.photos[0]
+              ? <Img photo={b.photos[0]} alt={`${b.title} — ${b.author ?? ""}`} eager={i < 8}
+                     sizes="(max-width: 600px) 50vw, (max-width: 1000px) 33vw, 240px" />
+              : <div class="nophoto">{b.title}</div>}
+          </div>
+          <h2>{b.title}</h2>
+          {b.author && <p class="author">{b.author}</p>}
+        </a>
+      </li>
+    ))}
+  </ul>
+  <p id="empty" hidden>Aucun livre ne correspond.</p>
+
+  <script>
+    const q = document.getElementById("q") as HTMLInputElement;
+    const author = document.getElementById("author") as HTMLSelectElement;
+    const items = [...document.querySelectorAll<HTMLLIElement>("#grid > li")];
+    const empty = document.getElementById("empty")!;
+    const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const texts = items.map((li) => norm(li.dataset.text || ""));
+    function apply() {
+      const t = norm(q.value.trim()), a = author.value;
+      let n = 0;
+      items.forEach((li, i) => {
+        const ok = (!a || li.dataset.author === a) && (!t || texts[i].includes(t));
+        li.hidden = !ok; if (ok) n++;
+      });
+      empty.hidden = n > 0;
+    }
+    q.addEventListener("input", apply);
+    author.addEventListener("change", apply);
+  </script>
+
+  <style>
+    .intro { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; justify-content: space-between; margin-bottom: 24px; }
+    .intro h1 { margin: 0; font-size: 2rem; }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+    .filters input, .filters select { font: inherit; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+    .filters input { width: min(340px, 80vw); }
+    .grid { list-style: none; padding: 0; margin: 0; display: grid; gap: 28px 20px;
+            grid-template-columns: repeat(auto-fill, minmax(min(45%, 200px), 1fr)); }
+    .grid a { text-decoration: none; display: block; }
+    .cover { aspect-ratio: 2 / 3; overflow: hidden; border-radius: 4px; background: var(--line);
+             box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 6px 18px rgba(60,40,20,.10); transition: transform .2s; }
+    .cover :global(img) { width: 100%; height: 100%; object-fit: cover; }
+    .grid a:hover .cover { transform: translateY(-3px); }
+    .nophoto { height: 100%; display: grid; place-items: center; padding: 12px; text-align: center; font-family: var(--serif); color: var(--muted); }
+    .grid h2 { font-size: 1.02rem; margin: 10px 0 0; line-height: 1.25; }
+    .author { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
+    #empty { color: var(--muted); }
+  </style>
+</Base>

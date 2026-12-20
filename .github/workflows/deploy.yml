@@ -1,0 +1,64 @@
+name: Synchroniser Notion et publier
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * *"   # chaque nuit
+  workflow_dispatch:        # bouton « Run workflow » pour publier à la demande
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      # Les photos déjà converties sont conservées d'une exécution à l'autre :
+      # seules les nouvelles photos sont téléchargées depuis Notion.
+      - uses: actions/cache@v4
+        with:
+          path: public/media
+          key: media-${{ github.run_id }}
+          restore-keys: media-
+
+      - name: Synchroniser depuis Notion
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
+        run: |
+          if [ -n "$NOTION_TOKEN" ]; then npm run sync; else echo "Pas de secret NOTION_TOKEN : données de démonstration"; npm run demo; fi
+
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Construire le site
+        env:
+          SITE: ${{ steps.pages.outputs.origin }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

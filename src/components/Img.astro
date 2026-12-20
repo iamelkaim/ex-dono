@@ -1,0 +1,19 @@
+---
+import { url, srcset, type Photo } from "../lib/img";
+interface Props { photo: Photo; sizes: string; alt: string; eager?: boolean; class?: string }
+const { photo, sizes, alt, eager = false, class: cls } = Astro.props;
+const small = photo.widths[Math.min(1, photo.widths.length - 1)];
+---
+<img
+  class:list={["ph", cls]}
+  src={url(photo, small)}
+  srcset={srcset(photo)}
+  sizes={sizes}
+  width={photo.width}
+  height={photo.height}
+  alt={alt}
+  loading={eager ? "eager" : "lazy"}
+  fetchpriority={eager ? "high" : "auto"}
+  decoding="async"
+  style={`background-image:url(${photo.placeholder})`}
+/>

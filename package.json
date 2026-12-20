@@ -1,0 +1,18 @@
+{
+  "name": "ex-dono",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "node --env-file-if-exists=.env scripts/sync-notion.mjs",
+    "demo": "node scripts/make-demo.mjs",
+    "predev": "node scripts/ensure-data.mjs",
+    "dev": "astro dev",
+    "prebuild": "node scripts/ensure-data.mjs",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "astro": "^7.5.2",
+    "sharp": "^0.35.6"
+  }
+}

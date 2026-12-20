@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.astro/
+# Contenu généré depuis Notion (recréé par `npm run sync` ou `npm run demo`)
+public/media/
+src/data/books.json
+.env
