@@ -1,0 +1,10 @@
+---
+import { bookHref, href, type Book } from "../lib/img";
+import data from "../data/books.json";
+const links = (data as Book[]).map(bookHref);
+---
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8" /><meta name="robots" content="noindex" /><title>Ex Dono</title>
+<script is:inline define:vars={{ links, home: href("/") }}>
+  location.replace(links.length ? links[Math.floor(Math.random() * links.length)] : home);
+</script></head><body style="background:#050505"></body></html>

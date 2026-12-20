@@ -1,39 +1,30 @@
-// Génère des données et photos fictives pour tester le site sans Notion.
+// Génère des données et photos fictives pour tester le site sans Notion : `npm run demo`
 import fs from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import config from "../notion.config.mjs";
+import { loadManifest, processBuffer } from "./lib/images.mjs";
 
-const ROOT = path.resolve(import.meta.dirname, "..");
-const MEDIA = path.join(ROOT, "public/media");
-await fs.mkdir(MEDIA, { recursive: true });
-
+await loadManifest();
 const samples = [
-  ["Le Voyage d'hiver", "Amélie Nothomb", "Albin Michel", "2009", "Paris", "Pour Daniel, ce voyage glacé et brûlant."],
-  ["Les Particules élémentaires", "Michel Houellebecq", "Flammarion", "1998", "Paris", "À Daniel, cordialement."],
-  ["L'Anomalie", "Hervé Le Tellier", "Gallimard", "2020", "Orange", "Pour Daniel, ce double de lui-même."],
-  ["Chanson douce", "Leïla Slimani", "Gallimard", "2016", "Avignon", "À Daniel, avec mon amitié."],
-  ["La Carte et le Territoire", "Michel Houellebecq", "Flammarion", "2010", "Paris", "Pour Daniel."],
-  ["Vernon Subutex", "Virginie Despentes", "Grasset", "2015", "Lyon", "Pour Daniel, rock'n'roll !"],
+  ["Premier livre", "Autrice A", "Poésie", "2024-05-12", "Paris"],
+  ["Deuxième livre", "Artiste B", "Street Art", "2023-10-02", "Lyon"],
+  ["Troisième livre", "Auteur C", "Art Contemporain", "2022-03-18", "Marseille"],
+  ["Quatrième livre", "Artiste B", "Photographie", "2021-06-30", "Arles"],
 ];
-const hues = [20, 200, 340, 110, 45, 260];
+const photo = async (key, label, hue, [w, h]) => processBuffer(key, await sharp(Buffer.from(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="hsl(${hue},30%,35%)"/>
+   <text x="50%" y="50%" font-size="${w / 12}" fill="#fff" text-anchor="middle" font-family="serif">${label}</text></svg>`)).png().toBuffer(), config.widths);
+
 const books = [];
-for (const [i, [title, author, publisher, year, place, inscription]] of samples.entries()) {
-  const photos = [];
-  for (let j = 0; j < 3; j++) {
-    const key = `demo${i}${j}`;
-    const [W, H] = j === 0 ? [1200, 1800] : [1800, 1200];
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
-      <rect width="100%" height="100%" fill="hsl(${hues[i]},35%,${40 + j * 12}%)"/>
-      <text x="50%" y="50%" font-size="${W / 14}" fill="#fff" text-anchor="middle" font-family="serif">${j === 0 ? title.replace("'", "’") : "Dédicace " + j}</text></svg>`;
-    const base = sharp(Buffer.from(svg));
-    const widths = config.widths.filter((w) => w <= W);
-    for (const w of widths) await base.clone().resize({ width: w }).webp({ quality: 78 }).toFile(path.join(MEDIA, `${key}-${w}.webp`));
-    const tiny = await base.clone().resize({ width: 20 }).webp({ quality: 40 }).toBuffer();
-    photos.push({ key, width: W, height: H, widths, placeholder: `data:image/webp;base64,${tiny.toString("base64")}` });
-  }
-  books.push({ id: `demo-${i}`, slug: title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-"),
-    title, author, publisher, year, dedicatee: "Daniel", date: `${year}-03-1${i}`, place, inscription, tags: ["Roman"], photos });
+for (const [i, [title, author, theme, date, location]] of samples.entries()) {
+  books.push({
+    id: `demo-${i}`, slug: `demo-${i}`, title, author, theme, date, year: Number(date.slice(0, 4)), location,
+    publisher: "Éditeur", editionDetails: "Édition originale", inventoryNumber: `DEMO-${i + 1}`, featured: i < 2,
+    dedicationTranscription: `Pour vous — ${author}`,
+    coverPhotos: [await photo(`demo${i}c`, title, i * 70, [1200, 1600])],
+    dedicationPhotos: [await photo(`demo${i}d`, "Dédicace", i * 70 + 30, [1600, 1200])],
+  });
 }
-await fs.writeFile(path.join(ROOT, "src/data/books.json"), JSON.stringify(books, null, 2));
+await fs.writeFile(path.resolve(import.meta.dirname, "../src/data/books.json"), JSON.stringify(books, null, 1));
 console.log("Données de démonstration générées.");

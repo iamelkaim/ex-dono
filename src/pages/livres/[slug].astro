@@ -1,83 +1,109 @@
 ---
 import Base from "../../layouts/Base.astro";
 import Img from "../../components/Img.astro";
-import { url, href } from "../../lib/img";
-import books from "../../data/books.json";
+import { bookHref, href, largest, fmtDate, type Book } from "../../lib/img";
+import data from "../../data/books.json";
 
 export function getStaticPaths() {
+  const books = data as Book[];
   return books.map((b, i) => ({ params: { slug: b.slug }, props: { book: b, prev: books[i - 1], next: books[i + 1] } }));
 }
-const { book: b, prev, next } = Astro.props;
-const fmtDate = (d?: string) => {
-  if (!d) return undefined;
-  const dt = new Date(d);
-  return isNaN(+dt) ? d : dt.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-};
+const { book: b, prev, next } = Astro.props as { book: Book; prev?: Book; next?: Book };
+const photos = [
+  ...b.dedicationPhotos.map((p) => ({ p, label: "Dédicace" })),
+  ...b.coverPhotos.map((p) => ({ p, label: "Couverture" })),
+];
 const facts = [
-  ["Auteur", b.author], ["Éditeur", b.publisher], ["Année", b.year],
-  ["Dédicacé à", b.dedicatee], ["Date de la dédicace", fmtDate(b.date)], ["Lieu", b.place],
+  ["Rencontre", fmtDate(b.date)], ["Lieu", b.location], ["Thème", b.theme],
+  ["Éditeur", b.publisher], ["Édition", b.editionDetails], ["Inventaire", b.inventoryNumber],
 ].filter(([, v]) => v);
-const largest = (p) => url(p, p.widths[p.widths.length - 1]);
 ---
-<Base title={b.title}>
+<Base title={`${b.title} — ${b.author ?? ""}`} description={b.dedicationTranscription ?? `${b.title}, dédicacé par ${b.author}`}>
   <a class="back" href={href("/")}>← Toute la collection</a>
   <article>
     <div class="gallery">
-      {b.photos.map((p, i) => (
-        <a href={largest(p)} class="zoom" data-full={largest(p)}>
-          <Img photo={p} alt={`${b.title} — photo ${i + 1}`} eager={i === 0}
-               sizes={i === 0 ? "(max-width: 800px) 100vw, 560px" : "(max-width: 800px) 50vw, 270px"} />
+      {photos.map(({ p, label }, i) => (
+        <a href={largest(p)} class="zoom" data-full={largest(p)} data-label={label}>
+          <Img photo={p} alt={`${label} — ${b.title}, ${b.author ?? ""}`} eager={i === 0}
+               sizes={i === 0 ? "(max-width: 900px) 100vw, 620px" : "(max-width: 900px) 50vw, 300px"} />
+          <span class="lbl">{label}</span>
         </a>
       ))}
     </div>
     <div class="info">
+      {b.theme && <p class="eyebrow">{b.theme}</p>}
       <h1>{b.title}</h1>
-      {b.author && <p class="by">{b.author}</p>}
-      {b.inscription && <blockquote>{b.inscription}</blockquote>}
-      <dl>{facts.map(([k, v]) => (<><dt>{k}</dt><dd>{v}</dd></>))}</dl>
-      {b.notes && <p class="notes">{b.notes}</p>}
-      {b.tags?.length > 0 && <ul class="tags">{b.tags.map((t) => <li>{t}</li>)}</ul>}
+      {b.author && <p class="by"><a href={href(`/?auteur=${encodeURIComponent(b.author)}`)}>{b.author}</a></p>}
+      {b.dedicationTranscription && (
+        <figure class="dedic">
+          <blockquote>{b.dedicationTranscription}</blockquote>
+          <figcaption>Transcription de l'envoi</figcaption>
+        </figure>
+      )}
+      {facts.length > 0 && <dl>{facts.map(([k, v]) => (<div><dt>{k}</dt><dd>{v}</dd></div>))}</dl>}
+      {b.anecdote && (<section class="anecdote"><h2 class="eyebrow">Anecdote</h2><p>{b.anecdote}</p></section>)}
     </div>
   </article>
-  <nav class="pn">
-    {prev ? <a href={href(`/livres/${prev.slug}/`)}>← {prev.title}</a> : <span />}
-    {next && <a href={href(`/livres/${next.slug}/`)}>{next.title} →</a>}
+  <nav class="pn" aria-label="Dédicaces voisines">
+    {prev ? <a href={bookHref(prev)}><small>Précédente</small>{prev.title}</a> : <span />}
+    {next && <a class="r" href={bookHref(next)}><small>Suivante</small>{next.title}</a>}
   </nav>
 
-  <dialog id="lightbox"><img alt="" /></dialog>
+  <dialog id="lightbox" aria-label="Agrandissement">
+    <img alt="" />
+    <button type="button" class="nav prev" aria-label="Photo précédente">‹</button>
+    <button type="button" class="nav next" aria-label="Photo suivante">›</button>
+  </dialog>
   <script>
     const dlg = document.getElementById("lightbox") as HTMLDialogElement;
     const big = dlg.querySelector("img")!;
-    document.querySelectorAll<HTMLAnchorElement>("a.zoom").forEach((a) =>
-      a.addEventListener("click", (e) => {
-        e.preventDefault();
-        big.src = a.dataset.full!;
-        dlg.showModal();
-      }));
+    const links = [...document.querySelectorAll<HTMLAnchorElement>("a.zoom")];
+    let cur = 0;
+    const show = (i: number) => { cur = (i + links.length) % links.length; big.src = links[cur].dataset.full!; };
+    links.forEach((a, i) => a.addEventListener("click", (e) => { e.preventDefault(); show(i); dlg.showModal(); }));
+    dlg.querySelector(".prev")!.addEventListener("click", (e) => { e.stopPropagation(); show(cur - 1); });
+    dlg.querySelector(".next")!.addEventListener("click", (e) => { e.stopPropagation(); show(cur + 1); });
     dlg.addEventListener("click", () => dlg.close());
+    dlg.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") show(cur - 1); if (e.key === "ArrowRight") show(cur + 1); });
+    if (links.length < 2) dlg.querySelectorAll(".nav").forEach((n) => n.remove());
   </script>
 
   <style>
-    .back { color: var(--muted); text-decoration: none; font-size: .9rem; }
-    article { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 40px; margin-top: 16px; }
-    @media (max-width: 800px) { article { grid-template-columns: 1fr; } }
-    .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
+    .back { color: var(--muted); text-decoration: none; font-size: .75rem; letter-spacing: .18em; text-transform: uppercase; }
+    .back:hover { color: var(--gold); }
+    article { display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 1fr); gap: 56px; margin-top: 24px; }
+    @media (max-width: 900px) { article { grid-template-columns: 1fr; gap: 32px; } }
+    .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start; }
+    .gallery a { position: relative; display: block; overflow: hidden; border-radius: 2px; cursor: zoom-in; }
     .gallery a:first-child { grid-column: 1 / -1; }
-    .gallery a { display: block; border-radius: 4px; overflow: hidden; cursor: zoom-in; }
-    h1 { font-size: 2.2rem; margin: 0; line-height: 1.15; }
-    .by { font-size: 1.2rem; color: var(--accent); margin: 6px 0 20px; font-family: var(--serif); font-style: italic; }
-    blockquote { font-family: var(--serif); font-style: italic; font-size: 1.2rem; margin: 0 0 24px; padding: 12px 20px;
-                 border-left: 3px solid var(--accent); background: #fffaf0; white-space: pre-line; }
-    dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 0 20px; }
-    dt { color: var(--muted); }
-    dd { margin: 0; }
-    .notes { white-space: pre-line; }
-    .tags { list-style: none; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
-    .tags li { border: 1px solid var(--line); border-radius: 99px; padding: 2px 10px; font-size: .85rem; }
-    .pn { display: flex; justify-content: space-between; gap: 16px; margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); }
-    .pn a { text-decoration: none; color: var(--muted); }
-    dialog { border: 0; padding: 0; background: transparent; max-width: 95vw; max-height: 95vh; }
-    dialog::backdrop { background: rgba(20, 15, 10, .9); }
-    dialog img { max-width: 95vw; max-height: 95vh; display: block; cursor: zoom-out; }
+    .gallery :global(img) { transition: transform .6s; }
+    .gallery a:hover :global(img) { transform: scale(1.02); }
+    .lbl { position: absolute; bottom: 10px; left: 10px; font-size: .62rem; letter-spacing: .14em; text-transform: uppercase;
+           background: rgba(0,0,0,.7); color: var(--gold); padding: 3px 8px; }
+    .info { position: sticky; top: 24px; align-self: start; }
+    h1 { font-family: var(--display); font-size: clamp(1.8rem, 3.5vw, 2.8rem); margin: 8px 0 0; line-height: 1.15; letter-spacing: .02em; }
+    .by { font-family: var(--serif); font-style: italic; font-size: 1.5rem; margin: 8px 0 32px; }
+    .by a { color: var(--gold); text-decoration: none; }
+    .by a:hover { text-decoration: underline; text-underline-offset: 4px; }
+    .dedic { margin: 0 0 36px; padding: 28px 32px; background: var(--panel); border: 1px solid var(--line); border-left: 2px solid var(--gold); }
+    .dedic blockquote { margin: 0; font-family: var(--serif); font-style: italic; font-size: 1.45rem; line-height: 1.45; white-space: pre-line; }
+    .dedic figcaption { margin-top: 14px; font-size: .68rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+    dl { margin: 0 0 32px; display: grid; gap: 0; }
+    dl div { display: grid; grid-template-columns: 130px 1fr; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    dt { color: var(--muted); font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; padding-top: 3px; }
+    dd { margin: 0; font-family: var(--serif); font-size: 1.15rem; }
+    .anecdote h2 { margin: 0 0 8px; }
+    .anecdote p { font-family: var(--serif); font-size: 1.2rem; white-space: pre-line; margin: 0; }
+    .pn { display: flex; justify-content: space-between; gap: 16px; margin-top: 72px; padding-top: 24px; border-top: 1px solid var(--line); }
+    .pn a { text-decoration: none; font-family: var(--serif); font-size: 1.2rem; display: flex; flex-direction: column; max-width: 45%; }
+    .pn a.r { text-align: right; }
+    .pn small { font-family: var(--sans); font-size: .68rem; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
+    dialog { border: 0; padding: 0; background: transparent; max-width: 100vw; max-height: 100vh; width: 100vw; height: 100vh; }
+    dialog[open] { display: grid; place-items: center; }
+    dialog::backdrop { background: rgba(0, 0, 0, .94); }
+    dialog img { max-width: 94vw; max-height: 92vh; object-fit: contain; cursor: zoom-out; }
+    .nav { position: fixed; top: 50%; transform: translateY(-50%); background: none; border: 0; color: var(--gold);
+           font-size: 3.5rem; cursor: pointer; padding: 20px; line-height: 1; }
+    .nav.prev { left: 0; } .nav.next { right: 0; }
   </style>
 </Base>
