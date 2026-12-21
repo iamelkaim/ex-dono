@@ -41,9 +41,14 @@ jobs:
       - name: Synchroniser depuis Notion
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
-          NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
+          # Base « Dédicaces — Ex Dono » (un secret du même nom, s'il existe, est prioritaire)
+          NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID || 'cd871a305a244246bbc8a70c3076737a' }}
         run: |
-          if [ -n "$NOTION_TOKEN" ]; then npm run sync; else echo "Pas de secret NOTION_TOKEN : données de démonstration"; npm run demo; fi
+          if [ -z "$NOTION_TOKEN" ]; then
+            echo "::error::Secret NOTION_TOKEN manquant : Settings → Secrets and variables → Actions → New repository secret."
+            exit 1
+          fi
+          npm run sync
 
       - id: pages
         uses: actions/configure-pages@v5

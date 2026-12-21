@@ -73,8 +73,8 @@ Colonnes facultatives, affichées si vous les créez : **Transcription** (texte 
 
 ## Publication (GitHub Pages, gratuit)
 
-1. Dépôt GitHub → **Settings → Secrets and variables → Actions** : ajouter `NOTION_TOKEN`
-   et `NOTION_DATABASE_ID`.
+1. Dépôt GitHub → **Settings → Secrets and variables → Actions** : ajouter le secret `NOTION_TOKEN`
+   (l'identifiant de la base est déjà inscrit dans le workflow).
 2. **Settings → Pages** → Source : **GitHub Actions**.
 3. Le workflow `.github/workflows/deploy.yml` publie à chaque push sur `main`, chaque nuit,
    et à la demande (onglet **Actions** → « Synchroniser Notion et publier » → **Run workflow**).
