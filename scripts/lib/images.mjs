@@ -38,15 +38,16 @@ export async function processBuffer(key, buf, widths) {
     await raw().resize({ width: w }).webp({ quality: 78 }).toFile(path.join(MEDIA_DIR, `${key}-${w}.webp`));
   }
   const tiny = await raw().resize({ width: 16 }).webp({ quality: 35 }).toBuffer();
-  return { key, width: info.width, height: info.height, widths: sizes,
+  return { key, width: info.width, height: info.height, widths: sizes, cfg: widths.join(","),
     placeholder: `data:image/webp;base64,${tiny.toString("base64")}` };
 }
 
+/** Retire du manifeste les photos qui ne sont plus utilisées, puis supprime tout fichier orphelin. */
 export async function removeUnused(manifest, used) {
-  for (const key of Object.keys(manifest)) {
-    if (used.has(key)) continue;
-    for (const w of manifest[key].widths) await fs.rm(path.join(MEDIA_DIR, `${key}-${w}.webp`), { force: true });
-    delete manifest[key];
+  for (const key of Object.keys(manifest)) if (!used.has(key)) delete manifest[key];
+  const keep = new Set(Object.values(manifest).flatMap((m) => m.widths.map((w) => `${m.key}-${w}.webp`)));
+  for (const f of await fs.readdir(MEDIA_DIR)) {
+    if (f.endsWith(".webp") && !keep.has(f)) await fs.rm(path.join(MEDIA_DIR, f), { force: true });
   }
 }
 

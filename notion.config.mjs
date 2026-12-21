@@ -21,8 +21,8 @@ export default {
   usePageCover: true,
   // Images insérées dans le corps de la page : ajoutées aux photos de dédicace
   includeBodyImages: true,
-  // Largeurs générées (px) pour chaque photo
-  widths: [400, 800, 1600],
+  // Largeurs générées (px) pour chaque photo. Toute modification reconvertit les photos.
+  widths: [400, 640, 960, 1600],
   // Nombre de photos converties en parallèle
   concurrency: 4,
 };

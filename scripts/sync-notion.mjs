@@ -160,7 +160,8 @@ async function main() {
 
   // 2. Photos : seules les nouvelles sont téléchargées et converties
   const urls = [...new Map(books.flatMap((b) => [...b._cover, ...b._dedic]).map((u) => [fileKey(u), u])).entries()];
-  const todo = urls.filter(([k]) => !manifest[k]);
+  const cfg = config.widths.join(",");
+  const todo = urls.filter(([k]) => manifest[k]?.cfg !== cfg); // nouvelles photos, ou tailles modifiées
   console.log(`${urls.length} photos, dont ${todo.length} nouvelles à convertir.`);
   let done = 0;
   await pool(todo, config.concurrency, async ([key, url]) => {
@@ -172,8 +173,13 @@ async function main() {
     } catch (e) { console.warn(`  ⚠ ${url.split("?")[0]} : ${e.message}`); }
   });
 
+  // Lignes vides de la base (ni titre, ni auteur, ni photo) : ignorées
+  const empty = books.filter((b) => b.title === "Sans titre" && !b.author && !b._cover.length && !b._dedic.length);
+  if (empty.length) console.log(`${empty.length} fiche(s) vide(s) ignorée(s).`);
+  books.splice(0, books.length, ...books.filter((b) => !empty.includes(b)));
   for (const b of books) {
-    const photos = (list) => list.map(fileKey).filter((k) => manifest[k] && used.add(k)).map((k) => manifest[k]);
+    const photos = (list) => list.map(fileKey).filter((k) => manifest[k] && used.add(k))
+      .map((k) => { const { cfg, ...p } = manifest[k]; return p; });
     b.coverPhotos = photos(b._cover);
     b.dedicationPhotos = photos(b._dedic);
     delete b._cover; delete b._dedic;

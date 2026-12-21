@@ -1,0 +1,88 @@
+@import "@fontsource/cormorant-garamond/latin-400.css";
+@import "@fontsource/cormorant-garamond/latin-500.css";
+@import "@fontsource/cormorant-garamond/latin-600.css";
+@import "@fontsource/cormorant-garamond/latin-400-italic.css";
+@import "@fontsource/cormorant-garamond/latin-500-italic.css";
+@import "@fontsource-variable/plus-jakarta-sans/wght.css";
+
+/* ---------- Thèmes : Nuit (défaut) et Jour ---------- */
+:root, [data-theme="night"] {
+  --bg: #050505;
+  --fg: #f4f4f2;
+  --muted: rgba(244, 244, 242, .62);
+  --faint: rgba(244, 244, 242, .38);
+  --line: rgba(255, 255, 255, .13);
+  --panel: rgba(18, 18, 18, .82);
+  --card: #0e0e0e;
+  --card-hover: #151515;
+  --chip: rgba(255, 255, 255, .06);
+  --dot: rgba(255, 255, 255, .075);
+  --shadow: 0 20px 50px -20px rgba(0, 0, 0, .9);
+  --logo-filter: invert(1);
+  --path: #ffffff;
+  color-scheme: dark;
+}
+[data-theme="day"] {
+  --bg: #f3f1ec;
+  --fg: #0b0b0b;
+  --muted: rgba(11, 11, 11, .66);
+  --faint: rgba(11, 11, 11, .42);
+  --line: rgba(0, 0, 0, .14);
+  --panel: rgba(255, 255, 255, .86);
+  --card: #ffffff;
+  --card-hover: #fbfaf7;
+  --chip: rgba(0, 0, 0, .045);
+  --dot: rgba(0, 0, 0, .09);
+  --shadow: 0 20px 45px -24px rgba(40, 30, 10, .35);
+  --logo-filter: none;
+  --path: #000000;
+  color-scheme: light;
+}
+:root {
+  --serif: "Cormorant Garamond", Garamond, Georgia, serif;
+  --sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+  --r-xl: 32px; --r-lg: 24px; --r-md: 18px; --r-sm: 12px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100vh;
+  background-color: var(--bg); color: var(--fg);
+  background-image: radial-gradient(var(--dot) 1px, transparent 1.3px);
+  background-size: 26px 26px;
+  font-family: var(--sans); font-weight: 400; line-height: 1.55;
+  transition: background-color .35s, color .35s;
+}
+::selection { background: var(--fg); color: var(--bg); }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+svg.i { width: 1em; height: 1em; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+img.ph { display: block; background-size: cover; background-position: center; background-color: var(--chip); }
+
+.logo-img { filter: var(--logo-filter); transition: filter .35s; display: block; }
+
+/* Pilule générique */
+.pill {
+  display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+  padding: 9px 16px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--chip); cursor: pointer; text-decoration: none;
+  font-size: .74rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
+  transition: background .2s, color .2s, border-color .2s, transform .2s var(--ease);
+}
+.pill:hover { border-color: var(--faint); transform: translateY(-1px); }
+.pill[aria-pressed="true"], .pill.solid { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--chip);
+  font-size: .62rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

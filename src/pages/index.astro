@@ -1,179 +1,194 @@
 ---
 import Base from "../layouts/Base.astro";
-import Img from "../components/Img.astro";
-import { bookHref, fmtDate, type Book } from "../lib/img";
+import { href, type Book } from "../lib/img";
+import { icon } from "../lib/icons";
 import data from "../data/books.json";
+import "../styles/views.css";
 
 const books = data as Book[];
 const count = (c: string) => books.filter((b) => b.categories.includes(c)).length;
-const themes = [...new Set(books.flatMap((b) => b.categories))].sort((a, b) => count(b) - count(a));
-const authors = [...new Set(books.map((b) => b.author).filter(Boolean))].sort((a, b) => a!.localeCompare(b!, "fr")) as string[];
-// « À la une » : les fiches cochées dans Notion, sinon les dernières dédicaces
-const flagged = books.filter((b) => b.featured && (b.dedicationPhotos[0] || b.coverPhotos[0]));
-const featured = (flagged.length ? flagged : books.filter((b) => b.dedicationPhotos[0])).slice(0, 6);
-const featuredTitle = flagged.length ? "À la une" : "Dernières dédicaces";
-const years = books.map((b) => b.year).filter(Boolean) as number[];
+const cats = [...new Set(books.flatMap((b) => b.categories))].sort((a, b) => count(b) - count(a));
+// Données transmises au navigateur (seulement ce qui est affiché)
+const payload = books.map(({ id, featured, ...b }) => b);
 ---
 <Base>
-  <section class="hero">
-    <p class="eyebrow">Catalogue de la collection</p>
-    <h1>Livres &amp; œuvres <em>dédicacés</em></h1>
-    <p class="stats">
-      <span><b>{books.length}</b> envois</span>
-      <span><b>{authors.length}</b> auteurs &amp; artistes</span>
-      {years.length > 0 && <span><b>{Math.min(...years)}–{Math.max(...years)}</b></span>}
-    </p>
-  </section>
+  <div class="page">
+    <header class="hero">
+      <a class="logo-frame" href={href("/")} aria-label="Ex Dono — accueil">
+        <img class="logo-img" src={href("/logo.png")} width="288" height="342"
+             alt="Ex-libris Ex Dono — David Elkaïm" fetchpriority="high" />
+      </a>
+      <h1>Ex Dono</h1>
+      <p class="motto">— auctoris orangis —</p>
+      <p class="owner">Fonds &amp; Archives de David Elkaïm</p>
+    </header>
 
-  {featured.length > 0 && (
-    <section class="featured">
-      <h2 class="eyebrow">{featuredTitle}</h2>
-      <ul>
-        {featured.map((b, i) => (
-          <li>
-            <a href={bookHref(b)}>
-              <Img photo={b.dedicationPhotos[0] ?? b.coverPhotos[0]} alt={`Dédicace de ${b.author} — ${b.title}`}
-                   eager={i < 3} sizes="(max-width: 700px) 70vw, 300px" />
-              <span class="cap"><span class="t">{b.title}</span><span class="a">{b.author}</span></span>
-            </a>
-          </li>
-        ))}
-      </ul>
+    <section class="controls" aria-label="Recherche et affichage">
+      <label class="search">
+        <Fragment set:html={icon("search")} />
+        <span class="sr-only">Rechercher</span>
+        <input id="q" type="search" placeholder="Rechercher un auteur, un titre, un lieu…" autocomplete="off" />
+      </label>
+      <div class="row">
+        <div class="views" role="group" aria-label="Mode d'affichage">
+          <button type="button" data-view="chrono" aria-pressed="true"><Fragment set:html={icon("clock")} /><span class="lg">Frise chronologique</span><span class="sm">Chronologique</span></button>
+          <button type="button" data-view="chaos" aria-pressed="false"><Fragment set:html={icon("zap")} /><span class="lg">Frise chaotique</span><span class="sm">Chaotique</span></button>
+          <button type="button" data-view="gallery" aria-pressed="false"><Fragment set:html={icon("grid")} /><span>Galerie</span></button>
+          <button type="button" data-view="index" aria-pressed="false"><Fragment set:html={icon("index")} /><span>Index</span></button>
+        </div>
+        <button type="button" class="pill theme-toggle" id="theme" title="Basculer en mode Jour">
+          <span class="to-day"><Fragment set:html={icon("sun")} />Jour</span>
+          <span class="to-night"><Fragment set:html={icon("moon")} />Nuit</span>
+        </button>
+      </div>
     </section>
-  )}
 
-  <section class="toolbar" aria-label="Filtres">
-    <div class="themes" role="group" aria-label="Catégorie">
-      <button type="button" data-theme="" aria-pressed="true">Tout <small>{books.length}</small></button>
-      {themes.map((t) => <button type="button" data-theme={t} aria-pressed="false">{t} <small>{count(t)}</small></button>)}
-    </div>
-    <div class="fields">
-      <input id="q" type="search" placeholder="Titre, auteur, lieu, dédicace…" aria-label="Rechercher" />
-      <select id="author" aria-label="Auteur">
-        <option value="">Tous les auteurs</option>
-        {authors.map((a) => <option value={a}>{a}</option>)}
-      </select>
-      <select id="sort" aria-label="Tri">
-        <option value="date">Plus récentes</option>
-        <option value="old">Plus anciennes</option>
-        <option value="title">Titre A→Z</option>
-        <option value="author">Auteur A→Z</option>
-      </select>
-    </div>
-  </section>
+    <nav class="cats" aria-label="Catégories">
+      <button type="button" class="pill" data-cat="" aria-pressed="true">Toutes les catégories ({books.length})</button>
+      {cats.map((c) => <button type="button" class="pill" data-cat={c} aria-pressed="false">{c} ({count(c)})</button>)}
+    </nav>
+    <p class="count" id="count" aria-live="polite">Affichage de <strong>{books.length}</strong> ouvrages dédicacés</p>
 
-  <ul class="grid" id="grid">
-    {books.map((b, i) => (
-      <li data-cats={`|${b.categories.join("|")}|`} data-author={b.author ?? ""} data-date={b.date ?? ""}
-          data-title={b.title} data-text={[b.title, b.author, b.location, b.address, ...b.categories, b.publisher, b.dedicationTranscription, b.anecdote].join(" ")}>
-        <a href={bookHref(b)}>
-          <div class="cover">
-            {b.coverPhotos[0]
-              ? <Img photo={b.coverPhotos[0]} alt={`${b.title} — ${b.author ?? ""}`} eager={i < 4}
-                     sizes="(max-width: 560px) 46vw, (max-width: 1000px) 30vw, 250px" />
-              : <div class="nophoto">{b.title}</div>}
-            {b.categories[0] && <span class="tag">{b.categories.join(" · ")}</span>}
+    <main id="view" class="view">
+      <noscript>
+        <ul class="noscript">{books.map((b) => <li><a href={href(`/livres/${b.slug}/`)}>{b.title}</a> — {b.author}</li>)}</ul>
+      </noscript>
+    </main>
+
+    <footer class="foot">
+      <div class="foot-logo"><span></span><img class="logo-img" src={href("/logo.png")} width="72" height="86" alt="" loading="lazy" /><span></span></div>
+      <p class="quote">« Chaque dédicace est une trace, une empreinte laissée par l'auteur, une rencontre qui s'ancre sur la page. »</p>
+      <p class="sign">David Elkaïm</p>
+    </footer>
+  </div>
+
+  <button type="button" class="random" id="random" title="Piocher une dédicace au hasard dans la collection">
+    <Fragment set:html={icon("feather")} /><span class="label">Dédicace au hasard</span><Fragment set:html={icon("sparkle")} />
+  </button>
+
+  <dialog id="viewer" class="viewer" aria-labelledby="v-title">
+    <div class="v-shell">
+      <header class="v-top">
+        <div class="v-chips" id="v-chips"></div>
+        <div class="v-actions">
+          <button type="button" class="v-btn" id="v-copy" title="Copier le lien"><Fragment set:html={icon("link", "off")} /><Fragment set:html={icon("check", "on")} /></button>
+          <button type="button" class="v-btn" id="v-prev" title="Livre précédent (flèche gauche)"><Fragment set:html={icon("left")} /></button>
+          <button type="button" class="v-btn" id="v-next" title="Livre suivant (flèche droite)"><Fragment set:html={icon("right")} /></button>
+          <button type="button" class="v-btn" id="v-close" title="Fermer la vue (Échap)"><Fragment set:html={icon("close")} /></button>
+        </div>
+      </header>
+      <div class="v-body">
+        <section class="v-media">
+          <div class="v-tabs" role="tablist">
+            <button type="button" role="tab" data-tab="dedic"><Fragment set:html={icon("pen")} /><span>Photo de la dédicace</span><small></small></button>
+            <button type="button" role="tab" data-tab="cover"><Fragment set:html={icon("book")} /><span>Photo de l'ouvrage</span><small></small></button>
           </div>
-          <h3>{b.title}</h3>
-          {b.author && <p class="author">{b.author}</p>}
-          <p class="meta">{[fmtDate(b.date), b.location].filter(Boolean).join(" · ")}</p>
-        </a>
-      </li>
-    ))}
-  </ul>
-  <p id="empty" hidden>Aucune dédicace ne correspond à cette recherche.</p>
+          <div class="v-stage" id="v-stage"><div class="v-photos" id="v-photos"></div></div>
+          <div class="v-tools">
+            <div class="v-pick" id="v-pick"></div>
+            <div class="v-zoom">
+              <button type="button" class="v-btn sm" id="z-out" title="Dézoomer"><Fragment set:html={icon("zoomOut")} /></button>
+              <span id="z-val">100 %</span>
+              <button type="button" class="v-btn sm" id="z-in" title="Zoomer"><Fragment set:html={icon("zoomIn")} /></button>
+              <button type="button" class="v-btn sm" id="z-reset" title="Réinitialiser le zoom"><Fragment set:html={icon("reset")} /></button>
+            </div>
+          </div>
+        </section>
+        <aside class="v-info" id="v-info"></aside>
+      </div>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+  </dialog>
 
-  <script>
-    const grid = document.getElementById("grid")!;
-    const items = [...grid.children] as HTMLLIElement[];
-    const q = document.getElementById("q") as HTMLInputElement;
-    const author = document.getElementById("author") as HTMLSelectElement;
-    const sort = document.getElementById("sort") as HTMLSelectElement;
-    const themeBtns = [...document.querySelectorAll<HTMLButtonElement>(".themes button")];
-    const empty = document.getElementById("empty")!;
-    const norm = (s = "") => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    const texts = new Map(items.map((li) => [li, norm(li.dataset.text)]));
-    let theme = "";
-
-    // L'état des filtres est conservé dans l'URL (retour arrière, liens partageables)
-    const params = new URLSearchParams(location.search);
-    q.value = params.get("q") ?? ""; author.value = params.get("auteur") ?? "";
-    sort.value = params.get("tri") ?? "date"; theme = params.get("categorie") ?? "";
-
-    function apply() {
-      const t = norm(q.value.trim());
-      let n = 0;
-      for (const li of items) {
-        const ok = (!theme || li.dataset.cats!.includes(`|${theme}|`)) && (!author.value || li.dataset.author === author.value)
-          && (!t || texts.get(li)!.includes(t));
-        li.hidden = !ok; if (ok) n++;
-      }
-      empty.hidden = n > 0;
-      themeBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.theme === theme)));
-      const cmp = {
-        date: (a: HTMLLIElement, b: HTMLLIElement) => b.dataset.date!.localeCompare(a.dataset.date!),
-        old: (a: HTMLLIElement, b: HTMLLIElement) => a.dataset.date!.localeCompare(b.dataset.date!),
-        title: (a: HTMLLIElement, b: HTMLLIElement) => a.dataset.title!.localeCompare(b.dataset.title!, "fr"),
-        author: (a: HTMLLIElement, b: HTMLLIElement) => a.dataset.author!.localeCompare(b.dataset.author!, "fr"),
-      }[sort.value as "date"];
-      grid.append(...[...items].sort(cmp));
-      const p = new URLSearchParams();
-      if (q.value) p.set("q", q.value); if (author.value) p.set("auteur", author.value);
-      if (theme) p.set("categorie", theme); if (sort.value !== "date") p.set("tri", sort.value);
-      history.replaceState(null, "", p.size ? `?${p}` : location.pathname);
-    }
-    q.addEventListener("input", apply);
-    author.addEventListener("change", apply);
-    sort.addEventListener("change", apply);
-    themeBtns.forEach((b) => b.addEventListener("click", () => { theme = b.dataset.theme!; apply(); }));
-    if (location.search) apply();
-  </script>
-
-  <style>
-    .hero { text-align: center; padding: 48px 0 56px; }
-    .hero h1 { font-family: var(--display); font-size: clamp(2rem, 5vw, 3.6rem); margin: 12px 0 18px; letter-spacing: .04em; line-height: 1.15; }
-    .hero h1 em { font-family: var(--script); font-style: normal; color: var(--gold); font-size: 1.25em; letter-spacing: 0; }
-    .stats { display: flex; justify-content: center; gap: 8px 32px; flex-wrap: wrap; color: var(--muted); font-size: .85rem; letter-spacing: .1em; text-transform: uppercase; margin: 0; }
-    .stats b { font-family: var(--serif); font-size: 1.5rem; color: var(--ink); font-weight: 500; margin-right: 6px; letter-spacing: 0; }
-
-    .featured { margin-bottom: 56px; }
-    .featured h2 { margin: 0 0 16px; }
-    .featured ul { list-style: none; margin: 0; padding: 0 0 8px; display: grid; grid-auto-flow: column;
-                   grid-auto-columns: minmax(220px, 1fr); gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; }
-    .featured li { scroll-snap-align: start; }
-    .featured a { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 2px; text-decoration: none; }
-    .featured :global(img) { width: 100%; height: 100%; object-fit: cover; transition: transform .6s; }
-    .featured a:hover :global(img) { transform: scale(1.04); }
-    .cap { position: absolute; inset: auto 0 0 0; padding: 40px 14px 14px; background: linear-gradient(transparent, rgba(0,0,0,.85)); display: flex; flex-direction: column; }
-    .cap .t { font-family: var(--serif); font-size: 1.15rem; line-height: 1.2; }
-    .cap .a { color: var(--gold); font-size: .8rem; letter-spacing: .08em; }
-
-    .toolbar { position: sticky; top: 0; z-index: 5; background: rgba(5,5,5,.92); backdrop-filter: blur(8px);
-               padding: 14px 0; margin-bottom: 28px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
-    .themes { display: flex; gap: 8px; flex-wrap: wrap; }
-    .themes button { font: inherit; font-size: .78rem; letter-spacing: .06em; padding: 6px 14px; border-radius: 99px; cursor: pointer;
-                     background: transparent; color: var(--muted); border: 1px solid var(--line); transition: all .2s; }
-    .themes button small { opacity: .6; margin-left: 4px; }
-    .themes button:hover { color: var(--ink); border-color: #4a4337; }
-    .themes button[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #000; font-weight: 500; }
-    .fields { display: flex; gap: 8px; flex-wrap: wrap; }
-    .fields input, .fields select { font: inherit; font-size: .9rem; padding: 8px 12px; border: 1px solid var(--line); border-radius: 2px;
-                                    background: var(--panel); color: var(--ink); }
-    .fields input { flex: 1 1 260px; }
-    .fields input:focus, .fields select:focus { outline: 1px solid var(--gold); }
-
-    .grid { list-style: none; padding: 0; margin: 0; display: grid; gap: 40px 24px;
-            grid-template-columns: repeat(auto-fill, minmax(min(44%, 210px), 1fr)); }
-    .grid a { text-decoration: none; display: block; }
-    .cover { position: relative; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 2px; background: var(--panel); }
-    .cover :global(img) { width: 100%; height: 100%; object-fit: cover; transition: transform .6s, filter .4s; filter: saturate(.92); }
-    .grid a:hover .cover :global(img) { transform: scale(1.04); filter: saturate(1.05); }
-    .tag { position: absolute; top: 10px; left: 10px; font-size: .62rem; letter-spacing: .14em; text-transform: uppercase;
-           background: rgba(0,0,0,.7); color: var(--gold); padding: 3px 8px; border-radius: 2px; }
-    .nophoto { height: 100%; display: grid; place-items: center; padding: 16px; text-align: center; font-family: var(--serif); color: var(--muted); }
-    .grid h3 { font-family: var(--serif); font-size: 1.25rem; font-weight: 500; margin: 14px 0 0; line-height: 1.2; }
-    .author { margin: 4px 0 0; color: var(--gold); font-size: .85rem; letter-spacing: .04em; }
-    .meta { margin: 2px 0 0; color: var(--muted); font-size: .78rem; }
-    #empty { color: var(--muted); text-align: center; font-family: var(--serif); font-size: 1.3rem; }
-  </style>
+  <script type="application/json" id="books-data" set:html={JSON.stringify(payload)} />
+  <script>import "../scripts/app";</script>
 </Base>
+
+<style is:global>
+  .page { max-width: 1180px; margin: 0 auto; padding: 0 20px 140px; }
+
+  /* En-tête */
+  .hero { text-align: center; padding: 56px 0 36px; }
+  .logo-frame {
+    display: inline-grid; place-items: center; width: 208px; aspect-ratio: 1; border-radius: var(--r-xl);
+    background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow), 0 0 80px -30px var(--path);
+    transition: transform .5s var(--ease);
+  }
+  .logo-frame:hover { transform: rotate(-2deg) scale(1.02); }
+  .logo-frame img { width: 62%; height: auto; }
+  .hero h1 {
+    font-family: var(--serif); font-weight: 500; text-transform: uppercase; letter-spacing: .02em;
+    font-size: clamp(3.6rem, 12vw, 6.6rem); line-height: 1; margin: 36px 0 8px;
+  }
+  .motto { font-family: var(--serif); font-style: italic; font-size: 1.35rem; color: var(--muted); margin: 0; letter-spacing: .04em; }
+  .owner { margin: 22px 0 0; font-size: .78rem; font-weight: 600; letter-spacing: .38em; text-transform: uppercase; }
+
+  /* Panneau de commandes */
+  .controls {
+    margin: 20px auto 0; max-width: 860px; padding: 16px; border-radius: var(--r-xl);
+    background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(10px);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .search {
+    display: flex; align-items: center; gap: 12px; padding: 0 18px; border-radius: var(--r-md);
+    border: 1px solid var(--line); background: var(--chip); color: var(--muted); font-size: 1.15rem;
+  }
+  .search:focus-within { border-color: var(--faint); }
+  .search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; color: var(--fg); font: inherit; font-size: 1rem; padding: 14px 0; }
+  .search input::placeholder { color: var(--faint); }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .views { flex: 1 1 520px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--chip); }
+  .views button {
+    display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 12px; border: 0; border-radius: 14px;
+    background: transparent; color: var(--muted); cursor: pointer; font-size: .88rem; font-weight: 600; white-space: nowrap;
+    transition: background .25s, color .25s;
+  }
+  .views button:hover { color: var(--fg); }
+  .views button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+  .views .sm { display: none; }
+  @media (max-width: 700px) {
+    .views { flex-basis: 100%; min-width: 0; grid-template-columns: 1fr 1fr; }
+    .views .lg { display: none; } .views .sm { display: inline; }
+    .owner { letter-spacing: .2em; font-size: .7rem; }
+    .controls { padding: 12px; }
+  }
+  .theme-toggle .to-night, [data-theme="day"] .theme-toggle .to-day { display: none; }
+  [data-theme="day"] .theme-toggle .to-night, .theme-toggle .to-day { display: inline-flex; align-items: center; gap: 8px; }
+  .theme-toggle .i { font-size: 1.1rem; }
+
+  .cats { display: flex; gap: 8px; margin: 28px -20px 0; padding: 4px 20px 8px; overflow-x: auto; scrollbar-width: none; }
+  .cats::-webkit-scrollbar { display: none; }
+  @media (min-width: 900px) { .cats { flex-wrap: wrap; justify-content: center; } }
+  .count { text-align: right; font-family: var(--serif); font-style: italic; color: var(--muted); font-size: 1.1rem; margin: 10px 0 0; }
+  .count strong { font-family: var(--sans); font-style: normal; color: var(--fg); font-size: 1.25rem; }
+
+  .view { margin-top: 28px; min-height: 60vh; }
+
+  /* Pied de page */
+  .foot { text-align: center; padding: 80px 0 0; }
+  .foot-logo { display: flex; align-items: center; justify-content: center; gap: 20px; }
+  .foot-logo span { height: 1px; width: 80px; background: var(--line); }
+  .foot-logo img { width: 56px; height: auto; opacity: .85; }
+  .quote { font-family: var(--serif); font-style: italic; font-size: 1.35rem; max-width: 560px; margin: 24px auto 10px; color: var(--muted); }
+  .sign { font-size: .72rem; letter-spacing: .32em; text-transform: uppercase; font-weight: 600; }
+
+  /* Bouton flottant « Dédicace au hasard » */
+  .random {
+    position: fixed; z-index: 20; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+    display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-radius: 999px; cursor: pointer;
+    background: var(--panel); color: var(--fg); border: 1px solid var(--faint); backdrop-filter: blur(14px);
+    font-size: .8rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; box-shadow: var(--shadow);
+    transition: transform .3s var(--ease), background .3s, color .3s;
+  }
+  .random:hover { transform: translateX(-50%) translateY(-2px) scale(1.03); background: var(--fg); color: var(--bg); }
+  .random .i { font-size: 1.2rem; }
+  .random.busy { pointer-events: none; }
+  .random .label { min-width: 15ch; text-align: center; white-space: nowrap; }
+  @media (max-width: 480px) { .random { padding: 13px 18px; gap: 10px; font-size: .72rem; letter-spacing: .12em; } }
+
+  .toast {
+    position: fixed; z-index: 100; left: 50%; top: 20px; transform: translate(-50%, -150%); padding: 10px 18px; border-radius: 999px;
+    background: var(--fg); color: var(--bg); font-size: .82rem; font-weight: 600; transition: transform .35s var(--ease);
+  }
+  .toast.show { transform: translate(-50%, 0); }
+</style>

@@ -21,13 +21,30 @@ La conversion se fait **une seule fois**, au moment de la publication :
    (HEIC compris) en WebP de 400, 800 et 1600 px ;
 2. le site est généré en pages HTML statiques, servies par un CDN.
 
-Résultat sur la collection actuelle : vignette de la grille ≈ **22 Ko** au lieu de ~2 Mo,
-toute la collection en défilant ≈ **2 Mo** d'images, aperçu flou intégré à la page pendant
-le chargement, photos hors écran chargées au dernier moment.
+Résultat sur la collection actuelle (70 livres, 144 photos) :
+- vignette ≈ 21 Ko (400 px) à 53 Ko (640 px) au lieu de ~2 Mo ;
+- premier écran sur mobile ≈ 0,5 Mo, toute la frise en défilant ≈ 5 Mo ;
+- les grandes versions (1600 px) ne sont chargées que dans la visionneuse, pour le zoom ;
+- aperçu flou intégré à la page pendant le chargement, photos hors écran chargées au dernier moment,
+  polices hébergées avec le site (aucune requête vers Google).
 
-Fonctions : recherche (titre, auteur, lieu, anecdote…), filtres par catégorie et par auteur,
-tri, « Dernières dédicaces », fiche détaillée avec photos de l'ouvrage et de la dédicace,
-agrandissement plein écran, « Dédicace au hasard ».
+## Fonctionnalités
+
+Reprises du site d'origine :
+- **Frise chronologique** : un parcours en courbes qui relie les livres et se dessine au fil du
+  défilement, avec un médaillon par année ; ordre croissant ou décroissant.
+- **Frise chaotique** : alternance des catégories dans un ordre tiré au sort, médaillons de
+  transition (« Poésie ➔ Art »), bouton « Remélanger le chaos ».
+- **Galerie** et **Index alphabétique des auteurs**.
+- Recherche (auteur, titre, lieu, anecdote…), filtre par catégorie, compteur d'ouvrages.
+- **Mode Jour / Nuit**, mémorisé d'une visite à l'autre.
+- **Dédicace au hasard** (bouton flottant, défilement des noms et confettis).
+- **Visionneuse** : photo de la dédicace / de l'ouvrage, photos côte à côte ou une par une,
+  zoom de 100 à 250 % (boutons, double-clic, glisser pour se déplacer), livre précédent / suivant
+  (flèches du clavier ou balayage sur mobile), Échap pour fermer, **copier le lien**.
+
+En plus : chaque livre a sa propre page (`/livres/<titre>/`), qui sert de lien à partager, et les
+choix d'affichage sont gardés dans l'adresse (`?vue=chaos&categorie=BD`).
 
 ## Colonnes Notion utilisées
 
@@ -71,5 +88,8 @@ dossier `dist`.
 - `notion.config.mjs` — noms des colonnes Notion utilisées
 - `scripts/sync-notion.mjs` — synchronisation Notion → `src/data/books.json` + `public/media/`
 - `scripts/lib/images.mjs` — conversion des photos (HEIC, JPEG, PNG → WebP)
-- `src/pages/index.astro` — accueil, filtres et grille
-- `src/pages/livres/[slug].astro` — fiche d'un livre
+- `src/pages/index.astro` — accueil : en-tête, commandes, visionneuse
+- `src/scripts/app.ts` — frises, galerie, index, visionneuse, hasard, Jour/Nuit
+- `src/styles/` — thème (`global.css`) et vues (`views.css`)
+- `src/pages/livres/[slug].astro` — page permanente d'un livre
+- `public/logo.png` — ex-libris (encre transparente : blanc la nuit, noir le jour)
